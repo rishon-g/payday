@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { makeApi } from "./api";
+import EmployeesView from "./views/EmployeesView";
 
 const TENANT_IDS = Array.from({ length: 25 }, (_, i) => i + 1);
 
@@ -40,6 +42,8 @@ export default function App() {
     localStorage.setItem("payday.tenant", String(tenantId));
   }, [tenantId]);
 
+  const api = useMemo(() => makeApi(tenantId), [tenantId]);
+
   return (
     <div className="app">
       <header className="topbar">
@@ -68,9 +72,10 @@ export default function App() {
 
       {/* key on the tenant so every view starts fresh when it changes */}
       <main className="content" key={tenantId}>
-        <p className="muted">
-          {TABS.find((t) => t.id === tab)?.label} for tenant {tenantId} is not built yet.
-        </p>
+        {tab === "timeline" && <EmployeesView api={api} />}
+        {tab !== "timeline" && (
+          <p className="muted">{TABS.find((t) => t.id === tab)?.label} is not built yet.</p>
+        )}
       </main>
     </div>
   );

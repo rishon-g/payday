@@ -384,8 +384,8 @@ tr.selected td {
 
 .asof-marker {
   position: absolute;
-  top: -6px;
-  bottom: -6px;
+  top: -4px;
+  height: 64px;
   width: 2px;
   background: #d9480f;
   pointer-events: none;
