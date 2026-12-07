@@ -27,4 +27,14 @@ public interface EmployeeVersionRepository extends JpaRepository<EmployeeVersion
     List<EmployeeVersion> findOverlapping(@Param("employeeId") Long employeeId,
                                           @Param("start") LocalDate start,
                                           @Param("endExclusive") LocalDate endExclusive);
+
+    /** same as findOverlapping but for a whole page of employees in one query */
+    @Query("""
+            select v from EmployeeVersion v
+            where v.employeeId in :employeeIds and v.validFrom < :endExclusive and v.validTo > :start
+            order by v.employeeId, v.validFrom
+            """)
+    List<EmployeeVersion> findOverlappingForEmployees(@Param("employeeIds") List<Long> employeeIds,
+                                                      @Param("start") LocalDate start,
+                                                      @Param("endExclusive") LocalDate endExclusive);
 }
