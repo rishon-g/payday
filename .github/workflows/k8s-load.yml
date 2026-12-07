@@ -24,13 +24,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # the private repo runner has 2 cpus and kind's own pods already ask for about 1,
-      # so at 250m per pod only ~3 app pods would fit. 100m lets the hpa actually reach 6.
-      # the hpa target is still 60% of whatever the request is
-      - name: Shrink cpu requests to fit the runner
-        run: |
-          sed -i 's/cpu: 250m/cpu: 100m/' k8s/app.yaml k8s/mysql.yaml k8s/seed-job.yaml
-          grep -n "cpu: 100m" k8s/*.yaml
+      # public repo runners have 4 cpus, enough for kind's own pods plus mysql and
+      # 6 app pods at the real 250m requests, so the manifests run unchanged
+      - name: Runner size
+        run: nproc && free -h
 
       - uses: helm/kind-action@v1
         with:
