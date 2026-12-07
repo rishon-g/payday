@@ -1,0 +1,21 @@
+# keep the build context small, the image builds the jar itself
+target/
+.git
+.claude/
+.idea/
+.vscode/
+*.iml
+.DS_Store
+.env
+.env.*
+
+# the frontend is not part of the jar
+frontend/node_modules/
+frontend/dist/
+frontend/
+
+# local stuff the image never needs
+eval/results/
+k8s/
+load/
+docs/
