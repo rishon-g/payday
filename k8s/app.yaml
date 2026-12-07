@@ -49,21 +49,23 @@ spec:
             limits:
               cpu: "1"
               memory: 640Mi
-          # gives flyway and spring up to 3 minutes to start before liveness kicks in
+          # gives flyway and spring up to 5 minutes to start before liveness kicks in.
+          # a cold start is about 50s alone but can take 2-3 min when several pods boot at once
           startupProbe:
             httpGet: { path: /actuator/health/liveness, port: http }
             periodSeconds: 5
-            failureThreshold: 36
+            failureThreshold: 60
           readinessProbe:
             httpGet: { path: /actuator/health/readiness, port: http }
             periodSeconds: 5
             timeoutSeconds: 3
             failureThreshold: 2
+          # loose on purpose, a busy node should slow a pod down, not get it restarted
           livenessProbe:
             httpGet: { path: /actuator/health/liveness, port: http }
             periodSeconds: 10
-            timeoutSeconds: 3
-            failureThreshold: 3
+            timeoutSeconds: 5
+            failureThreshold: 6
           lifecycle:
             # keeps serving for a bit after the pod is marked terminating so
             # kube-proxy has time to take it out of the service before spring stops
@@ -109,6 +111,15 @@ spec:
           type: Utilization
           averageUtilization: 60
   behavior:
+    # jvm startup and jit warmup burn cpu for a minute or two after a pod goes ready.
+    # without this the hpa sees that as load and scales right after a deploy, and the
+    # new pods' own startup makes it worse. so wait 90s and add at most 2 pods a minute
+    scaleUp:
+      stabilizationWindowSeconds: 90
+      policies:
+        - type: Pods
+          value: 2
+          periodSeconds: 60
     scaleDown:
       # waits 2 minutes of low cpu before removing pods so it doesn't flap
       stabilizationWindowSeconds: 120
