@@ -20,6 +20,7 @@
     <properties>
         <java.version>21</java.version>
         <datafaker.version>2.4.3</datafaker.version>
+        <anthropic.version>3.8.0</anthropic.version>
         <jacoco.version>0.8.13</jacoco.version>
         <coverage.minimum>0.80</coverage.minimum>
     </properties>
@@ -57,6 +58,11 @@
         <dependency>
             <groupId>io.micrometer</groupId>
             <artifactId>micrometer-registry-prometheus</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.anthropic</groupId>
+            <artifactId>anthropic-java</artifactId>
+            <version>${anthropic.version}</version>
         </dependency>
         <dependency>
             <groupId>net.datafaker</groupId>
