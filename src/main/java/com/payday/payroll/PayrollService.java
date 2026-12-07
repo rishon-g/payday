@@ -17,11 +17,15 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Limit;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -34,16 +38,22 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class PayrollService {
 
+    static final int PAGE_SIZE = 500;
+    private static final String INSERT_PAYSLIP = "insert into payslips "
+            + "(tenant_id, payroll_run_id, employee_id, period, gross_pay, days_paid) values (?, ?, ?, ?, ?, ?)";
+
     private final PayrollRunRepository runs;
     private final PayslipRepository payslips;
     private final EmployeeRepository employees;
     private final EmployeeVersionRepository versions;
     private final TransactionTemplate tx;
     private final TransactionTemplate readTx;
+    private final JdbcTemplate jdbc;
     private final Clock clock;
 
     public PayrollService(PayrollRunRepository runs, PayslipRepository payslips, EmployeeRepository employees,
-                          EmployeeVersionRepository versions, PlatformTransactionManager txManager, Clock clock) {
+                          EmployeeVersionRepository versions, PlatformTransactionManager txManager,
+                          JdbcTemplate jdbc, Clock clock) {
         this.runs = runs;
         this.payslips = payslips;
         this.employees = employees;
@@ -51,6 +61,7 @@ public class PayrollService {
         this.tx = new TransactionTemplate(txManager);
         this.readTx = new TransactionTemplate(txManager);
         this.readTx.setReadOnly(true);
+        this.jdbc = jdbc;
         this.clock = clock;
     }
 
@@ -151,21 +162,40 @@ public class PayrollService {
         }
     }
 
+    /**
+     * pays one page of employees at a time: one query for the page, one for all
+     * their versions, one batched insert for the payslips. the old version did a
+     * version query and an insert per employee.
+     */
     private Totals payEveryone(long runId, YearMonth period) {
+        long tenantId = TenantContext.require();
         LocalDate start = period.atDay(1);
         LocalDate endExclusive = period.plusMonths(1).atDay(1);
         Totals totals = new Totals();
-        for (Employee e : employees.findAll()) {
-            List<EmployeeVersion> active = versions.findOverlapping(e.getId(), start, endExclusive);
-            PayLine line = ProrationCalculator.calculate(active.stream()
-                    .map(v -> new Slice(v.getAnnualSalary(), v.getValidFrom(), v.getValidTo())).toList(), period);
-            if (line == null) {
-                continue;
+        long afterId = 0;
+        while (true) {
+            List<Employee> page = employees.findByIdGreaterThanOrderByIdAsc(afterId, Limit.of(PAGE_SIZE));
+            if (page.isEmpty()) {
+                return totals;
             }
-            payslips.save(new Payslip(runId, e.getId(), period.toString(), line.grossPay(), line.daysPaid()));
-            totals.add(line.grossPay());
+            List<Long> ids = page.stream().map(Employee::getId).toList();
+            Map<Long, List<Slice>> slices = versions.findOverlappingForEmployees(ids, start, endExclusive).stream()
+                    .collect(Collectors.groupingBy(EmployeeVersion::getEmployeeId, Collectors.mapping(
+                            v -> new Slice(v.getAnnualSalary(), v.getValidFrom(), v.getValidTo()), Collectors.toList())));
+
+            List<Object[]> rows = new ArrayList<>(page.size());
+            for (Employee e : page) {
+                PayLine line = ProrationCalculator.calculate(slices.getOrDefault(e.getId(), List.of()), period);
+                if (line == null) {
+                    continue;
+                }
+                // raw jdbc skips the hibernate filter, so tenant_id is passed in by hand
+                rows.add(new Object[]{tenantId, runId, e.getId(), period.toString(), line.grossPay(), line.daysPaid()});
+                totals.add(line.grossPay());
+            }
+            jdbc.batchUpdate(INSERT_PAYSLIP, rows);
+            afterId = ids.get(ids.size() - 1);
         }
-        return totals;
     }
 
     private PayrollRun checkKeyMatches(PayrollRun run, YearMonth period) {

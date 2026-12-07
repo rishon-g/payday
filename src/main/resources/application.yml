@@ -2,7 +2,7 @@ spring:
   application:
     name: payday
   datasource:
-    url: ${DB_URL:jdbc:mysql://localhost:3306/payday}
+    url: ${DB_URL:jdbc:mysql://localhost:3306/payday?rewriteBatchedStatements=true}
     username: ${DB_USER:payday}
     password: ${DB_PASSWORD:payday}
     hikari:
