@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { makeApi } from "./api";
+import AskHrView from "./views/AskHrView";
 import EmployeesView from "./views/EmployeesView";
+import PayrollView from "./views/PayrollView";
 
 const TENANT_IDS = Array.from({ length: 25 }, (_, i) => i + 1);
 
@@ -73,9 +75,8 @@ export default function App() {
       {/* key on the tenant so every view starts fresh when it changes */}
       <main className="content" key={tenantId}>
         {tab === "timeline" && <EmployeesView api={api} />}
-        {tab !== "timeline" && (
-          <p className="muted">{TABS.find((t) => t.id === tab)?.label} is not built yet.</p>
-        )}
+        {tab === "payroll" && <PayrollView api={api} />}
+        {tab === "ask" && <AskHrView api={api} />}
       </main>
     </div>
   );
