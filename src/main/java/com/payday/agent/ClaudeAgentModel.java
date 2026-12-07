@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
@@ -23,6 +24,7 @@ import org.springframework.stereotype.Component;
  * (env var locally, k8s secret in the cluster), never from config files.
  */
 @Component
+@ConditionalOnProperty(name = "payday.agent.provider", havingValue = "claude", matchIfMissing = true)
 public class ClaudeAgentModel implements AgentModel {
 
     private final String model;

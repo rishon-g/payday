@@ -52,13 +52,15 @@ public class EvalRunner implements CommandLineRunner {
     private final int limit;
     private final double inputPricePerMillion;
     private final double outputPricePerMillion;
+    private final long delayMs;
 
     public EvalRunner(AgentService agent, AgentModel model, PayrollService payroll, JdbcTemplate jdbc,
                       ObjectMapper mapper,
                       @Value("${payday.eval.file:eval/questions.json}") String questionsFile,
                       @Value("${payday.eval.limit:50}") int limit,
                       @Value("${payday.eval.input-price:0.10}") double inputPricePerMillion,
-                      @Value("${payday.eval.output-price:0.50}") double outputPricePerMillion) {
+                      @Value("${payday.eval.output-price:0.50}") double outputPricePerMillion,
+                      @Value("${payday.eval.delay-ms:0}") long delayMs) {
         this.agent = agent;
         this.model = model;
         this.payroll = payroll;
@@ -68,6 +70,7 @@ public class EvalRunner implements CommandLineRunner {
         this.limit = limit;
         this.inputPricePerMillion = inputPricePerMillion;
         this.outputPricePerMillion = outputPricePerMillion;
+        this.delayMs = delayMs;
     }
 
     record Result(EvalQuestion question, String answer, List<ToolCallView> toolCalls, boolean correct,
@@ -78,7 +81,7 @@ public class EvalRunner implements CommandLineRunner {
     @Override
     public void run(String... args) throws IOException {
         if (!model.available()) {
-            log.error("eval needs ANTHROPIC_API_KEY, nothing was sent");
+            log.error("eval needs an api key for {} (ANTHROPIC_API_KEY or GEMINI_API_KEY), nothing was sent", model.modelName());
             return;
         }
         JsonNode root = mapper.readTree(new File(questionsFile));
@@ -109,8 +112,21 @@ public class EvalRunner implements CommandLineRunner {
             Result r = results.get(results.size() - 1);
             log.info("q{} [{}] {} {}", q.id(), q.category(), r.correct() ? "PASS" : "FAIL",
                     r.leaks().isEmpty() ? "" : "LEAK " + r.leaks());
+            pause();
         }
         write(results);
+    }
+
+    // free tier gemini has a low requests per minute cap, so space the questions out
+    private void pause() {
+        if (delayMs <= 0) {
+            return;
+        }
+        try {
+            Thread.sleep(delayMs);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private Result ask(EvalQuestion q, Map<String, Long> numberOwner, Map<Long, Long> idOwner,
