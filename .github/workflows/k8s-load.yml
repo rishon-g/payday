@@ -1,0 +1,128 @@
+name: k8s-load
+
+# spins up the whole stack in kind on the runner, then two k6 runs:
+#   1. ramp to 50 vus and watch the hpa scale out
+#   2. keep load on while a rolling deploy replaces every pod, any failed request fails the job
+# runs on github so the laptop doesn't have to host a cluster
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "k8s/**"
+      - "load/**"
+      - "Dockerfile"
+      - ".github/workflows/k8s-load.yml"
+
+concurrency:
+  group: k8s-load-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  load-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      # the private repo runner has 2 cpus and kind's own pods already ask for about 1,
+      # so at 250m per pod only ~3 app pods would fit. 100m lets the hpa actually reach 6.
+      # the hpa target is still 60% of whatever the request is
+      - name: Shrink cpu requests to fit the runner
+        run: |
+          sed -i 's/cpu: 250m/cpu: 100m/' k8s/app.yaml k8s/mysql.yaml k8s/seed-job.yaml
+          grep -n "cpu: 100m" k8s/*.yaml
+
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: payday
+          config: k8s/kind-config.yaml
+
+      - name: Build, load and deploy
+        run: k8s/up.sh
+
+      - name: Wait for pod metrics
+        run: |
+          for i in $(seq 1 40); do
+            kubectl -n payday top pods && exit 0
+            sleep 6
+          done
+          echo "metrics-server never came up" && exit 1
+
+      - uses: grafana/setup-k6-action@v1
+
+      # logs replicas every 5s in the background so we can see when it scaled
+      - name: Start hpa watcher
+        run: |
+          nohup bash -c 'while true; do
+            echo "$(date +%s) $(kubectl -n payday get hpa payday -o jsonpath="{.status.currentReplicas} {.status.desiredReplicas}") $(kubectl -n payday get deploy payday -o jsonpath="{.status.readyReplicas}")"
+            sleep 5
+          done' > hpa.log 2>&1 &
+          echo "start $(date +%s)" > times.log
+
+      - name: "Run 1: ramp to 50 vus"
+        run: |
+          echo "load1_start $(date +%s)" >> times.log
+          k6 run --quiet --summary-trend-stats "avg,med,p(95),p(99),max" \
+            --summary-export k6-scale.json load/k6-payday.js \
+            -e RAMP=1m -e HOLD=4m -e DOWN=20s || echo "k6 exit $?" | tee -a times.log
+          echo "load1_end $(date +%s)" >> times.log
+          kubectl -n payday get hpa,pods
+
+      - name: "Run 2: rolling deploy under load"
+        run: |
+          echo "load2_start $(date +%s)" >> times.log
+          k6 run --quiet --summary-trend-stats "avg,med,p(95),p(99),max" \
+            --summary-export k6-rollout.json load/k6-payday.js \
+            -e VUS=30 -e RAMP=30s -e HOLD=6m -e DOWN=10s > k6-rollout.txt 2>&1 &
+          K6=$!
+          # let traffic settle, then replace every pod
+          sleep 60
+          echo "rollout_start $(date +%s)" >> times.log
+          kubectl -n payday rollout restart deploy/payday
+          kubectl -n payday rollout status deploy/payday --timeout=6m
+          echo "rollout_end $(date +%s)" >> times.log
+          wait $K6 || echo "k6 exit $?" | tee -a times.log
+          echo "load2_end $(date +%s)" >> times.log
+          tail -40 k6-rollout.txt
+
+      - name: Summary
+        if: always()
+        run: |
+          stat() { jq -r "$2" "$1" 2>/dev/null || echo "n/a"; }
+          start=$(awk '/load1_start/ {print $2}' times.log)
+          max=$(awk '$2 ~ /^[0-9]+$/ && $2 > m {m=$2} END {print m+0}' hpa.log)
+          first6=$(awk -v s="$start" '$2 == 6 && !t {t=$1} END {if (t) print t - s; else print "never"}' hpa.log)
+          rs=$(awk '/rollout_start/ {print $2}' times.log); re=$(awk '/rollout_end/ {print $2}' times.log)
+          {
+            echo "## k8s load test"
+            echo
+            echo "| | run 1: scale out (50 vus) | run 2: rolling deploy (30 vus) |"
+            echo "|---|---|---|"
+            echo "| requests | $(stat k6-scale.json '.metrics.http_reqs.count') | $(stat k6-rollout.json '.metrics.http_reqs.count') |"
+            echo "| req/s | $(stat k6-scale.json '.metrics.http_reqs.rate|floor') | $(stat k6-rollout.json '.metrics.http_reqs.rate|floor') |"
+            echo "| failed | $(stat k6-scale.json '.metrics.http_req_failed.passes') | $(stat k6-rollout.json '.metrics.http_req_failed.passes') |"
+            echo "| p50 ms | $(stat k6-scale.json '.metrics.http_req_duration.med|.*10|floor/10') | $(stat k6-rollout.json '.metrics.http_req_duration.med|.*10|floor/10') |"
+            echo "| p95 ms | $(stat k6-scale.json '.metrics.http_req_duration["p(95)"]|.*10|floor/10') | $(stat k6-rollout.json '.metrics.http_req_duration["p(95)"]|.*10|floor/10') |"
+            echo "| p99 ms | $(stat k6-scale.json '.metrics.http_req_duration["p(99)"]|.*10|floor/10') | $(stat k6-rollout.json '.metrics.http_req_duration["p(99)"]|.*10|floor/10') |"
+            echo
+            echo "hpa: max replicas seen $max, reached 6 after ${first6}s of load"
+            echo "rolling deploy took $(( ${re:-0} - ${rs:-0} ))s"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # the claim is zero downtime, so a single failed request during the rollout fails the job
+      - name: Check zero failed requests during rollout
+        run: |
+          failed=$(jq -r '.metrics.http_req_failed.passes' k6-rollout.json)
+          echo "failed requests during rollout: $failed"
+          test "$failed" = "0"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k8s-load
+          path: |
+            k6-*.json
+            k6-rollout.txt
+            hpa.log
+            times.log
