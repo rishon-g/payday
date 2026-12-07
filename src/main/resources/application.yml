@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: payday
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/payday}
+    username: ${DB_USER:payday}
+    password: ${DB_PASSWORD:payday}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+
+server:
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
