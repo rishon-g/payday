@@ -1,0 +1,35 @@
+# runs the seeder once with the same image, it skips if tenants already exist
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: payday-seed
+  namespace: payday
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        app: payday-seed
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: seed
+          image: payday:0.1.0
+          imagePullPolicy: IfNotPresent
+          args: ["--spring.main.web-application-type=none", "--payday.seed.enabled=true"]
+          envFrom:
+            - configMapRef:
+                name: payday-config
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: payday-secrets, key: DB_PASSWORD }
+            - name: JAVA_OPTS
+              value: "-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
+          resources:
+            requests:
+              cpu: 250m
+              memory: 384Mi
+            limits:
+              cpu: "1"
+              memory: 640Mi

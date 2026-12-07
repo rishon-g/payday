@@ -1,0 +1,15 @@
+# one node kind cluster for payday
+# create with: kind create cluster --config k8s/kind-config.yaml
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: payday
+nodes:
+  - role: control-plane
+    # maps the app NodePort to localhost:30080 so load tests go through the Service
+    # (port-forward pins to one pod and dies on a rollout)
+    # host 8080 and 8081 are already used by other containers on this mac
+    extraPortMappings:
+      - containerPort: 30080
+        hostPort: 30080
+        listenAddress: "127.0.0.1"
+        protocol: TCP

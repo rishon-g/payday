@@ -1,0 +1,13 @@
+# non secret settings shared by the app, the seed job and mysql
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: payday-config
+  namespace: payday
+data:
+  # mysql-0.mysql is the stable dns name the headless service gives the statefulset pod
+  DB_URL: "jdbc:mysql://mysql-0.mysql.payday.svc.cluster.local:3306/payday?rewriteBatchedStatements=true"
+  DB_USER: "payday"
+  DB_POOL_SIZE: "10"
+  MYSQL_DATABASE: "payday"
+  MYSQL_USER: "payday"
