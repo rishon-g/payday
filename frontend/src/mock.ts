@@ -161,7 +161,7 @@ export function makeMockApi(_tenantId: number): Api {
       return wait({ status: 201, data: made.run }, 600);
     },
     payslips: (runId: number) => wait(runs.find((r) => r.run.id === runId)?.slips ?? []),
-    ask: (question: string) =>
+    ask: (_question: string) =>
       wait(
         {
           answer: "Maya Patel (AC-0001) was a Director of Engineering on 2026-02-01, earning $198,000 a year. She became VP of Engineering on 2026-03-01.",
@@ -169,7 +169,7 @@ export function makeMockApi(_tenantId: number): Api {
             { name: "find_employees", input: { query: "Maya Patel" }, ok: true },
             { name: "get_employee", input: { employeeId: 1, asOf: "2026-02-01" }, ok: true },
           ],
-          model: `mock (asked: ${question.slice(0, 30)})`,
+          model: "gemini-3.5-flash-lite (mock data)",
           iterations: 3,
           inputTokens: 2140,
           outputTokens: 61,
