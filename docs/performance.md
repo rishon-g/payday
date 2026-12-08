@@ -78,4 +78,28 @@ For 25 tenants that is about 100 round trips in total. The JDBC insert skips the
 
 ## Kubernetes load test
 
-See the section added in Phase 7.
+Run by `.github/workflows/k8s-load.yml` on a GitHub runner (4 CPUs, 15 GB) in a one-node kind cluster, using the manifests as they are in `k8s/`: 2 to 6 app pods at 250m CPU request and 1 CPU limit, HPA target 60% CPU, MySQL in a StatefulSet with 25 seeded tenants. The laptop (8 GB) could not host it, 6 JVM pods pushed it into 14 GB of swap and the pods kept failing health checks. Run from commit `dd3b99e`, GitHub Actions run 47947450047.
+
+k6 hits the read endpoints (as-of lookup 30%, PTO 20%, history 15%, reports 15%, search 20%) across all 25 tenants, with only ids that belong to the tenant in the header.
+
+| | run 1: scale out | run 2: rolling deploy |
+|---|---|---|
+| load | ramp to 50 VUs over 1 min, hold 4 min | 30 VUs for 6.5 min |
+| requests | 132,724 | 108,483 |
+| throughput | 412 req/s | 271 req/s |
+| failed requests | 0 | 0 |
+| p50 | 2.6 ms | 2.5 ms |
+| p95 | 13.6 ms | 12.5 ms |
+| p99 | 33.7 ms | 29.7 ms |
+
+HPA during run 1 (replicas logged every 5 s):
+
+| time after load start | replicas |
+|---|---|
+| 0 s | 2 |
+| 129 s | 4 |
+| 265 s | 5 |
+
+It stopped at 5 of the allowed 6. Scale-up waits 90 s and adds at most 2 pods a minute (so JVM warmup isn't read as load), and by the time the fifth pod was warm the average CPU was back under 60%, so 50 VUs never needed a sixth.
+
+Run 2 started `kubectl rollout restart` 60 s into the load. All pods were replaced one at a time in 147 s (maxSurge 1, maxUnavailable 0, 15 s preStop sleep, Spring graceful shutdown) and k6 saw no failed requests out of 108,483, which is what the job checks.
