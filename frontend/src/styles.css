@@ -13,7 +13,26 @@
   --bad-soft: #fdecea;
   --warn-soft: #fff6dd;
   --radius: 6px;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --on-accent: #ffffff;
+  --accent-hover: #2559b8;
+  --input-bg: #ffffff;
+  --subtle: #f1f4f8;
+  --subtle-2: #fafbfc;
+  --row-hover: #f7f9fc;
+  --badge-bg: #edf0f3;
+  --topbar: #1c2430;
+  --topbar-text: #c4ccd6;
+  --topbar-strong: #ffffff;
+  --topbar-hover: #2a3442;
+  --topbar-active: #33404f;
+  --track: #f1f3f6;
+  --seg: #cdd9ec;
+  --seg-alt: #bccde6;
+  --seg-hover: #a9c0e3;
+  --seg-text: #23324a;
+  --marker: #d9480f;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font);
   font-size: 14px;
   color: var(--text);
   background: var(--bg);
@@ -62,8 +81,8 @@ h3 {
   gap: 24px;
   padding: 0 20px;
   height: 52px;
-  background: #1c2430;
-  color: #fff;
+  background: var(--topbar);
+  color: var(--topbar-strong);
 }
 
 .brand {
@@ -76,7 +95,7 @@ h3 {
 }
 
 .brand .muted {
-  color: #9aa5b4;
+  color: var(--topbar-text);
   font-weight: 400;
 }
 
@@ -87,6 +106,7 @@ h3 {
   height: 26px;
   border-radius: 6px;
   background: var(--accent);
+  color: var(--on-accent);
 }
 
 .tabs {
@@ -96,27 +116,27 @@ h3 {
 }
 
 .tab {
-  color: #c4ccd6;
+  color: var(--topbar-text);
   text-decoration: none;
   padding: 6px 12px;
   border-radius: var(--radius);
 }
 
 .tab:hover {
-  background: #2a3442;
-  color: #fff;
+  background: var(--topbar-hover);
+  color: var(--topbar-strong);
 }
 
 .tab.active {
-  background: #33404f;
-  color: #fff;
+  background: var(--topbar-active);
+  color: var(--topbar-strong);
 }
 
 .tenant-picker {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #c4ccd6;
+  color: var(--topbar-text);
 }
 
 .content {
@@ -147,7 +167,7 @@ textarea {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 6px 8px;
-  background: #fff;
+  background: var(--panel);
   color: var(--text);
 }
 
@@ -195,7 +215,7 @@ label {
   z-index: 10;
   padding: 6px 12px;
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--input-bg);
   color: var(--accent);
 }
 
@@ -206,15 +226,15 @@ label {
 button {
   border: 1px solid var(--accent);
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   border-radius: var(--radius);
   padding: 6px 14px;
   cursor: pointer;
 }
 
 button:hover:not(:disabled) {
-  background: #2559b8;
-  border-color: #2559b8;
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 
 button.secondary:hover:not(:disabled) {
@@ -228,7 +248,7 @@ button:disabled {
 }
 
 button.secondary {
-  background: #fff;
+  background: var(--panel);
   color: var(--accent);
 }
 
@@ -262,7 +282,7 @@ button.secondary {
 
 .error-code {
   font-size: 11px;
-  background: #fff;
+  background: var(--panel);
   padding: 1px 6px;
   border-radius: 4px;
 }
@@ -299,7 +319,7 @@ th {
   font-size: 12px;
   color: var(--muted);
   font-weight: 600;
-  background: #fafbfc;
+  background: var(--subtle-2);
   position: sticky;
   top: 0;
 }
@@ -315,7 +335,7 @@ tr.clickable {
 }
 
 tr.clickable:hover td {
-  background: #f7f9fc;
+  background: var(--row-hover);
 }
 
 tr.selected td {
@@ -327,7 +347,7 @@ tr.selected td {
   font-size: 11px;
   padding: 1px 8px;
   border-radius: 10px;
-  background: #edf0f3;
+  background: var(--badge-bg);
   color: var(--muted);
 }
 
@@ -370,7 +390,7 @@ tr.selected td {
 }
 
 .search-results li button:hover:not(:disabled) {
-  background: #f1f4f8;
+  background: var(--subtle);
 }
 
 .search-results li button.active {
@@ -401,7 +421,7 @@ tr.selected td {
 .timeline-track {
   position: relative;
   height: 56px;
-  background: #f1f3f6;
+  background: var(--track);
   border-radius: var(--radius);
   overflow: hidden;
 }
@@ -410,14 +430,14 @@ tr.selected td {
   position: absolute;
   top: 0;
   bottom: 0;
-  border-right: 2px solid #fff;
+  border-right: 2px solid var(--panel);
   padding: 6px 8px;
   font-size: 12px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  background: #cdd9ec;
-  color: #23324a;
+  background: var(--seg);
+  color: var(--seg-text);
   cursor: pointer;
   text-align: left;
   border-radius: 0;
@@ -430,17 +450,17 @@ tr.selected td {
 }
 
 .segment:nth-child(even) {
-  background: #bccde6;
+  background: var(--seg-alt);
 }
 
 .segment.active {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .segment:hover:not(:disabled) {
-  background: #a9c0e3;
-  border-color: #fff;
+  background: var(--seg-hover);
+  border-color: var(--panel);
 }
 
 .segment.active:hover:not(:disabled) {
@@ -449,7 +469,7 @@ tr.selected td {
 
 /* the track clips anything outside it, so draw the ring inside the segment */
 .segment:focus-visible {
-  outline: 2px solid #1c2430;
+  outline: 2px solid var(--text);
   outline-offset: -3px;
 }
 
@@ -464,7 +484,7 @@ tr.selected td {
   top: -4px;
   height: 64px;
   width: 2px;
-  background: #d9480f;
+  background: var(--marker);
   pointer-events: none;
 }
 
@@ -476,7 +496,7 @@ tr.selected td {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #d9480f;
+  background: var(--marker);
 }
 
 .timeline-axis {
@@ -500,6 +520,8 @@ tr.selected td {
 }
 
 .asof-controls input[type="range"] {
+  /* native slider picks up the theme color */
+  accent-color: var(--accent);
   flex: 1;
   min-width: 200px;
 }
@@ -599,11 +621,11 @@ dl.kv dd {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 12px 14px;
-  background: #fff;
+  background: var(--panel);
 }
 
 .message.question {
-  background: #f1f4f8;
+  background: var(--subtle);
 }
 
 .message .answer {
@@ -625,7 +647,7 @@ dl.kv dd {
   border-radius: var(--radius);
   padding: 6px 10px;
   font-size: 12px;
-  background: #fafbfc;
+  background: var(--subtle-2);
 }
 
 .tool-calls pre {
