@@ -2,10 +2,18 @@ import { useEffect, useMemo, useState } from "react";
 import type { Api, PayrollRun, Payslip } from "../api";
 import { isAbort } from "../api";
 import ErrorBox from "../ErrorBox";
-import { currentMonth, formatDateTime, formatMoney } from "../format";
+import { currentMonth, formatDateTime, formatMoney, formatPeriod } from "../format";
+import { getParam, setParams } from "../url";
+
+const PERIOD = /^\d{4}-\d{2}$/;
+// big tenants have about 1000 payslips, drawing them all at once makes the page sluggish
+const PAGE = 200;
 
 export default function PayrollView({ api }: { api: Api }) {
-  const [period, setPeriod] = useState(currentMonth());
+  const [period, setPeriod] = useState(() => {
+    const p = getParam("period");
+    return p && PERIOD.test(p) ? p : currentMonth();
+  });
   // null until the first load comes back
   const [runs, setRuns] = useState<PayrollRun[] | null>(null);
   const [selected, setSelected] = useState<PayrollRun | null>(null);
@@ -20,14 +28,23 @@ export default function PayrollView({ api }: { api: Api }) {
       .runs(ctrl.signal)
       .then((r) => {
         setRuns(r);
-        // show the newest run by default
-        setSelected((cur) => cur ?? r[0] ?? null);
+        // the run in the link if there is one, otherwise the newest
+        const wanted = Number(getParam("run"));
+        setSelected((cur) => cur ?? r.find((x) => x.id === wanted) ?? r[0] ?? null);
       })
       .catch((e) => {
         if (!isAbort(e)) setError(e);
       });
     return () => ctrl.abort();
   }, [api, reload]);
+
+  useEffect(() => {
+    setParams({ run: selected?.id ?? null });
+  }, [selected]);
+
+  useEffect(() => {
+    if (PERIOD.test(period)) setParams({ period: period === currentMonth() ? null : period });
+  }, [period]);
 
   async function runPayroll() {
     setRunning(true);
@@ -36,9 +53,9 @@ export default function PayrollView({ api }: { api: Api }) {
     try {
       const { status, data } = await api.runPayroll(period);
       if (status === 201) {
-        setNote({ kind: "new", text: `Ran payroll for ${data.period}: ${data.employeeCount} employees paid.` });
+        setNote({ kind: "new", text: `Ran payroll for ${formatPeriod(data.period)}: ${data.employeeCount} employees paid.` });
       } else {
-        setNote({ kind: "existing", text: `${data.period} already ran, showing the existing run.` });
+        setNote({ kind: "existing", text: `${formatPeriod(data.period)} already ran, showing the existing run.` });
       }
       setSelected(data);
       setReload((n) => n + 1);
@@ -56,20 +73,29 @@ export default function PayrollView({ api }: { api: Api }) {
         <div className="row">
           <label className="field">
             Period
-            <input type="month" value={period} onChange={(e) => setPeriod(e.target.value)} />
+            <input
+              type="month"
+              name="period"
+              autoComplete="off"
+              value={period}
+              onChange={(e) => setPeriod(e.target.value)}
+            />
           </label>
           <button type="button" onClick={runPayroll} disabled={running || !period} style={{ alignSelf: "flex-end" }}>
-            {running ? "Running..." : "Run payroll"}
+            {running ? "Running…" : "Run payroll"}
           </button>
         </div>
-        {note && <div className={note.kind === "new" ? "success" : "note"}>{note.text}</div>}
+        <div role="status">
+          {note && <div className={note.kind === "new" ? "success" : "note"}>{note.text}</div>}
+        </div>
         <ErrorBox error={error} />
       </div>
 
       <div className="panel">
         <h3>Past runs</h3>
         {runs === null ? (
-          <p className="muted">Loading runs...</p>
+          // the error box above already says why, so don't leave a loading line hanging
+          error ? <p className="muted">Couldn't load runs.</p> : <p className="muted">Loading runs…</p>
         ) : runs.length === 0 ? (
           <p className="muted">No payroll runs yet for this tenant.</p>
         ) : (
@@ -89,9 +115,22 @@ export default function PayrollView({ api }: { api: Api }) {
                 <tr
                   key={r.id}
                   className={r.id === selected?.id ? "clickable selected" : "clickable"}
+                  // the row click is a mouse shortcut, the button in the first cell is the real control
                   onClick={() => setSelected(r)}
                 >
-                  <td>{r.period}</td>
+                  <td>
+                    <button
+                      type="button"
+                      className="link-button"
+                      aria-pressed={r.id === selected?.id}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelected(r);
+                      }}
+                    >
+                      {formatPeriod(r.period)}
+                    </button>
+                  </td>
                   <td>
                     <span className={r.status === "COMPLETED" ? "badge ok" : "badge"}>{r.status}</span>
                   </td>
@@ -115,6 +154,7 @@ function Payslips({ api, run }: { api: Api; run: PayrollRun }) {
   const [slips, setSlips] = useState<Payslip[] | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [filter, setFilter] = useState("");
+  const [limit, setLimit] = useState(PAGE);
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -143,12 +183,19 @@ function Payslips({ api, run }: { api: Api; run: PayrollRun }) {
   return (
     <div className="panel">
       <div className="row" style={{ justifyContent: "space-between" }}>
-        <h3 style={{ margin: 0 }}>Payslips for {run.period}</h3>
+        <h3 style={{ margin: 0 }}>Payslips for {formatPeriod(run.period)}</h3>
         <input
           type="search"
-          placeholder="Filter by name or number"
+          name="payslip-filter"
+          aria-label="Filter payslips by name or employee number"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="Name or AC-0001…"
           value={filter}
-          onChange={(e) => setFilter(e.target.value)}
+          onChange={(e) => {
+            setFilter(e.target.value);
+            setLimit(PAGE);
+          }}
         />
       </div>
       <div className="summary-strip">
@@ -170,7 +217,7 @@ function Payslips({ api, run }: { api: Api; run: PayrollRun }) {
         </div>
       </div>
       <ErrorBox error={error} />
-      {!slips && !error && <p className="muted">Loading payslips...</p>}
+      {!slips && !error && <p className="muted">Loading payslips…</p>}
       {slips && (
         <div className="table-scroll">
           <table>
@@ -183,7 +230,7 @@ function Payslips({ api, run }: { api: Api; run: PayrollRun }) {
               </tr>
             </thead>
             <tbody>
-              {shown.map((s) => (
+              {shown.slice(0, limit).map((s) => (
                 <tr key={s.id}>
                   <td>{s.employeeNumber}</td>
                   <td>
@@ -200,7 +247,15 @@ function Payslips({ api, run }: { api: Api; run: PayrollRun }) {
             <tfoot>
               <tr>
                 <td colSpan={2}>
-                  {filter ? `${shown.length} of ${slips.length} shown` : `${slips.length} payslips`}
+                  {filter ? `${shown.length} of ${slips.length} match` : `${slips.length} payslips`}
+                  {shown.length > limit && (
+                    <>
+                      {" "}
+                      <button type="button" className="link-button" onClick={() => setLimit((n) => n + PAGE)}>
+                        Show {Math.min(PAGE, shown.length - limit)} more
+                      </button>
+                    </>
+                  )}
                 </td>
                 <td />
                 <td className="num">{formatMoney(totalGross)}</td>

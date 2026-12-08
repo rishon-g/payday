@@ -52,7 +52,11 @@ export default function AskHrView({ api }: { api: Api }) {
           Each question is a paid model call, so keep it to real questions.
         </p>
         <textarea
-          placeholder="e.g. What is Maya Patel's title as of today?"
+          name="question"
+          aria-label="Question for HR"
+          aria-describedby="ask-shortcut"
+          autoComplete="off"
+          placeholder="Ask about titles, pay, PTO or who reports to whom…"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           onKeyDown={onKey}
@@ -65,9 +69,14 @@ export default function AskHrView({ api }: { api: Api }) {
               </button>
             ))}
           </div>
-          <button type="submit" disabled={asking || !question.trim()}>
-            {asking ? "Thinking..." : "Ask"}
-          </button>
+          <div className="row" style={{ gap: 8 }}>
+            <span id="ask-shortcut" className="muted kbd-hint">
+              ⌘/Ctrl&nbsp;+&nbsp;Enter to send
+            </span>
+            <button type="submit" disabled={asking || !question.trim()}>
+              {asking ? "Thinking…" : "Ask"}
+            </button>
+          </div>
         </div>
       </form>
 
@@ -76,8 +85,9 @@ export default function AskHrView({ api }: { api: Api }) {
           <div className="message question">
             <strong>Q:</strong> {t.question}
           </div>
-          <div style={{ marginTop: 10 }}>
-            {!t.answer && !t.error && <span className="muted">Waiting for the agent...</span>}
+          {/* each answer area is a live region, so the reply gets read out when it lands */}
+          <div style={{ marginTop: 10 }} role="status" aria-live="polite">
+            {!t.answer && !t.error && <span className="muted">Waiting for the agent…</span>}
             {t.error !== undefined && <AskError error={t.error} />}
             {t.answer && <Answer answer={t.answer} />}
           </div>

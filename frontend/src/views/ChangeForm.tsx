@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import type { Api, ChangeRequest, EmployeeView } from "../api";
 import ErrorBox from "../ErrorBox";
-import { todayIso } from "../format";
+import { formatDate, todayIso } from "../format";
 
 interface Props {
   api: Api;
@@ -18,22 +18,29 @@ export default function ChangeForm({ api, employeeId, current, onSaved }: Props)
   const [salary, setSalary] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [hint, setHint] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
-
-  const nothingToChange = !title.trim() && !department.trim() && !salary.trim();
+  const titleRef = useRef<HTMLInputElement>(null);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    setDone(null);
+    // button stays clickable, so say what's missing instead of silently doing nothing
+    if (!title.trim() && !department.trim() && !salary.trim()) {
+      setHint("Fill in a new title, department or salary. Empty fields keep the current value.");
+      titleRef.current?.focus();
+      return;
+    }
+    setHint(null);
     const body: ChangeRequest = { effectiveDate };
     if (title.trim()) body.title = title.trim();
     if (department.trim()) body.department = department.trim();
     if (salary.trim()) body.annualSalary = Number(salary);
     setSaving(true);
     setError(null);
-    setDone(null);
     try {
       const saved = await api.applyChange(employeeId, body);
-      setDone(`Saved. ${saved.title} in ${saved.department} from ${saved.validFrom}.`);
+      setDone(`Saved. ${saved.title} in ${saved.department} from ${formatDate(saved.validFrom)}.`);
       setTitle("");
       setDepartment("");
       setSalary("");
@@ -51,15 +58,31 @@ export default function ChangeForm({ api, employeeId, current, onSaved }: Props)
       <div className="change-form">
         <label className="field">
           Effective date
-          <input type="date" required value={effectiveDate} onChange={(e) => setEffectiveDate(e.target.value)} />
+          <input
+            type="date"
+            name="effectiveDate"
+            autoComplete="off"
+            required
+            value={effectiveDate}
+            onChange={(e) => setEffectiveDate(e.target.value)}
+          />
         </label>
         <label className="field">
           Title
-          <input value={title} placeholder={current.title ?? ""} onChange={(e) => setTitle(e.target.value)} />
+          <input
+            ref={titleRef}
+            name="title"
+            autoComplete="off"
+            value={title}
+            placeholder={current.title ?? ""}
+            onChange={(e) => setTitle(e.target.value)}
+          />
         </label>
         <label className="field">
           Department
           <input
+            name="department"
+            autoComplete="off"
             value={department}
             placeholder={current.department ?? ""}
             onChange={(e) => setDepartment(e.target.value)}
@@ -69,6 +92,9 @@ export default function ChangeForm({ api, employeeId, current, onSaved }: Props)
           Annual salary
           <input
             type="number"
+            name="annualSalary"
+            autoComplete="off"
+            inputMode="decimal"
             min="0"
             step="0.01"
             value={salary}
@@ -76,12 +102,16 @@ export default function ChangeForm({ api, employeeId, current, onSaved }: Props)
             onChange={(e) => setSalary(e.target.value)}
           />
         </label>
-        <button type="submit" disabled={saving || nothingToChange}>
-          {saving ? "Saving..." : "Save change"}
+        <button type="submit" disabled={saving}>
+          {saving ? "Saving…" : "Save change"}
         </button>
       </div>
       <ErrorBox error={error} />
-      {done && <div className="success">{done}</div>}
+      {/* always in the page so screen readers pick up the message when it appears */}
+      <div role="status">
+        {hint && <div className="note">{hint}</div>}
+        {done && <div className="success">{done}</div>}
+      </div>
     </form>
   );
 }
