@@ -34,12 +34,14 @@ function readTenant(): number {
 }
 
 // design themes being tried out, picked with ?theme= in the hash or the picker in dev
-const THEMES = ["default", "linear", "stripe", "ramp", "notion"] as const;
+// stripe won the trial run, classic is the original look and the rest stay to compare in dev
+const THEMES = ["stripe", "classic", "linear", "ramp", "notion"] as const;
 type Theme = (typeof THEMES)[number];
+const DEFAULT_THEME: Theme = "stripe";
 
 function readTheme(): Theme {
   const t = getParam("theme");
-  return THEMES.includes(t as Theme) ? (t as Theme) : "default";
+  return THEMES.includes(t as Theme) ? (t as Theme) : DEFAULT_THEME;
 }
 
 // hash routing means a plain #main link would switch tabs, so move focus by hand
@@ -56,7 +58,7 @@ export default function App({ mockApi }: { mockApi?: (tenantId: number) => Api }
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    setParams({ theme: theme === "default" ? null : theme });
+    setParams({ theme: theme === DEFAULT_THEME ? null : theme });
   }, [theme]);
 
   // keep the tab in the url hash so refresh and back button work
@@ -77,7 +79,7 @@ export default function App({ mockApi }: { mockApi?: (tenantId: number) => Api }
 
   // what every tab link keeps, the theme rides along so switching tabs doesn't lose it
   const linkParams = (id: number): Record<string, string | number> =>
-    theme === "default" ? { tenant: id } : { tenant: id, theme };
+    theme === DEFAULT_THEME ? { tenant: id } : { tenant: id, theme };
 
   function changeTenant(id: number) {
     // the employee or run in the link belongs to the old tenant, so drop it
