@@ -1,0 +1,359 @@
+/* design directions being tried out, switched with data-theme on <html>.
+   colors and shapes come from the DESIGN.md notes in awesome-design-md, fonts fall
+   back to system ones since the real brand fonts aren't free to ship */
+
+/* ---------- linear: near black, hairlines, one lavender accent ---------- */
+:root[data-theme="linear"] {
+  color-scheme: dark;
+  --bg: #08090a;
+  --panel: #0f1011;
+  --border: #23252a;
+  --text: #f7f8f8;
+  --muted: #8a8f98;
+  --accent: #5e6ad2;
+  --accent-hover: #828fff;
+  --accent-soft: rgba(94, 106, 210, 0.18);
+  --on-accent: #ffffff;
+  --ok: #4cb782;
+  --ok-soft: rgba(76, 183, 130, 0.14);
+  --bad: #eb5757;
+  --bad-soft: rgba(235, 87, 87, 0.14);
+  --warn-soft: rgba(242, 201, 76, 0.1);
+  --input-bg: #141516;
+  --subtle: #141516;
+  --subtle-2: #141516;
+  --row-hover: #18191a;
+  --badge-bg: #1c1d1f;
+  --topbar: #010102;
+  --topbar-text: #8a8f98;
+  --topbar-strong: #f7f8f8;
+  --topbar-hover: #18191a;
+  --topbar-active: #1c1d1f;
+  --track: #141516;
+  --seg: #1c1e2b;
+  --seg-alt: #23263a;
+  --seg-hover: #2c3050;
+  --seg-text: #d0d6e0;
+  --marker: #f2994a;
+  --radius: 8px;
+  --font: "Inter", "SF Pro Text", system-ui, -apple-system, sans-serif;
+}
+
+[data-theme="linear"] .topbar {
+  border-bottom: 1px solid var(--border);
+}
+
+[data-theme="linear"] h2 {
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+
+[data-theme="linear"] h3 {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 500;
+}
+
+[data-theme="linear"] .error {
+  border-color: rgba(235, 87, 87, 0.35);
+  color: #ffb4b4;
+}
+
+[data-theme="linear"] .note {
+  border-color: rgba(242, 201, 76, 0.3);
+}
+
+[data-theme="linear"] .success {
+  border-color: rgba(76, 183, 130, 0.35);
+}
+
+[data-theme="linear"] .message.question {
+  border-color: var(--border);
+}
+
+[data-theme="linear"] .message {
+  background: var(--panel);
+}
+
+/* ---------- stripe: navy ink, indigo primary, soft blue canvas ---------- */
+:root[data-theme="stripe"] {
+  --bg: #f6f9fc;
+  --panel: #ffffff;
+  --border: #e3e8ee;
+  --text: #0d253d;
+  --muted: #64748d;
+  --accent: #533afd;
+  --accent-hover: #4434d4;
+  --accent-soft: #eeebff;
+  --on-accent: #ffffff;
+  --ok: #0e8a5f;
+  --ok-soft: #e3f7ee;
+  --subtle: #f6f9fc;
+  --subtle-2: #f6f9fc;
+  --row-hover: #f6f9fc;
+  --badge-bg: #edf1f6;
+  --topbar: #ffffff;
+  --topbar-text: #64748d;
+  --topbar-strong: #0d253d;
+  --topbar-hover: #f6f9fc;
+  --topbar-active: #eeebff;
+  --track: #f6f9fc;
+  --seg: #e3e0ff;
+  --seg-alt: #d4cfff;
+  --seg-hover: #c4bcff;
+  --seg-text: #1c1e54;
+  --marker: #ea2261;
+  --radius: 8px;
+  --font: "SF Pro Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+[data-theme="stripe"] .topbar {
+  border-bottom: 1px solid var(--border);
+}
+
+[data-theme="stripe"] .tab.active {
+  color: var(--accent);
+}
+
+[data-theme="stripe"] .logo {
+  background: linear-gradient(135deg, #533afd, #f96bee);
+}
+
+[data-theme="stripe"] .panel {
+  border-color: transparent;
+  box-shadow: 0 2px 5px -1px rgba(50, 50, 93, 0.12), 0 1px 3px -1px rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="stripe"] h2 {
+  font-size: 20px;
+  font-weight: 400;
+  letter-spacing: -0.3px;
+}
+
+[data-theme="stripe"] h3 {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+[data-theme="stripe"] .big-number,
+[data-theme="stripe"] .summary-strip span:last-child {
+  font-weight: 400;
+  letter-spacing: -0.4px;
+}
+
+/* ---------- ramp: monochrome stone, acid lime only on primary actions ---------- */
+:root[data-theme="ramp"] {
+  --bg: #f4f2f0;
+  --panel: #ffffff;
+  --border: #dfdddb;
+  --text: #0c0a08;
+  --muted: #6d6c6b;
+  --accent: #e4f222;
+  --accent-hover: #d4e014;
+  --accent-soft: #f6fbc8;
+  --on-accent: #0c0a08;
+  --ok: #3d7a1f;
+  --ok-soft: #eef7d9;
+  --subtle: #f4f2f0;
+  --subtle-2: #faf9f8;
+  --row-hover: #faf9f8;
+  --badge-bg: #ece9e6;
+  --topbar: #ffffff;
+  --topbar-text: #6d6c6b;
+  --topbar-strong: #0c0a08;
+  --topbar-hover: #f4f2f0;
+  --topbar-active: #ece9e6;
+  --track: #f4f2f0;
+  --seg: #ece9e6;
+  --seg-alt: #e2dfdb;
+  --seg-hover: #d6d2ce;
+  --seg-text: #0c0a08;
+  --marker: #1a1919;
+  --radius: 10px;
+  --font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+[data-theme="ramp"] .topbar {
+  border-bottom: 1px solid var(--border);
+}
+
+/* lime is a fill, never text or a ring, it's unreadable on white */
+[data-theme="ramp"] :is(input, select, textarea):focus,
+[data-theme="ramp"] :is(button, a, main):focus-visible {
+  outline-color: #1a1919;
+}
+
+[data-theme="ramp"] .asof-controls input[type="range"] {
+  accent-color: #1a1919;
+}
+
+[data-theme="ramp"] input:focus,
+[data-theme="ramp"] select:focus,
+[data-theme="ramp"] textarea:focus {
+  border-color: #1a1919;
+}
+
+[data-theme="ramp"] button {
+  border-radius: 9999px;
+  padding: 7px 16px;
+}
+
+[data-theme="ramp"] button.secondary {
+  background: #1a1919;
+  border-color: #1a1919;
+  color: #ffffff;
+}
+
+[data-theme="ramp"] button.secondary:hover:not(:disabled) {
+  background: #333130;
+  border-color: #333130;
+}
+
+[data-theme="ramp"] .link-button,
+[data-theme="ramp"] .search-results li button,
+[data-theme="ramp"] .segment {
+  border-radius: 0;
+}
+
+[data-theme="ramp"] .link-button {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  padding: 0;
+}
+
+[data-theme="ramp"] .search-results li button {
+  border-radius: var(--radius);
+  padding: 8px;
+}
+
+[data-theme="ramp"] h2,
+[data-theme="ramp"] .brand,
+[data-theme="ramp"] .big-number,
+[data-theme="ramp"] .summary-strip span:last-child,
+[data-theme="ramp"] th,
+[data-theme="ramp"] tfoot td {
+  font-weight: 400;
+}
+
+[data-theme="ramp"] h2 {
+  font-size: 22px;
+  letter-spacing: -0.4px;
+}
+
+[data-theme="ramp"] .big-number {
+  font-size: 34px;
+  letter-spacing: -0.8px;
+}
+
+[data-theme="ramp"] h3 {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+
+[data-theme="ramp"] .tab.active {
+  box-shadow: inset 0 -2px 0 #0c0a08;
+  border-radius: 0;
+  background: none;
+}
+
+/* ---------- notion: warm whites, purple pills, pastel cards ---------- */
+:root[data-theme="notion"] {
+  --bg: #ffffff;
+  --panel: #ffffff;
+  --border: #e5e3df;
+  --text: #37352f;
+  --muted: #787671;
+  --accent: #5645d4;
+  --accent-hover: #4534b3;
+  --accent-soft: #e6e0f5;
+  --on-accent: #ffffff;
+  --ok: #1a8a33;
+  --ok-soft: #d9f3e1;
+  --bad-soft: #fde0ec;
+  --warn-soft: #fef7d6;
+  --subtle: #f6f5f4;
+  --subtle-2: #fafaf9;
+  --row-hover: #fafaf9;
+  --badge-bg: #f0eeec;
+  --topbar: #fbfbfa;
+  --topbar-text: #787671;
+  --topbar-strong: #37352f;
+  --topbar-hover: #f0eeec;
+  --topbar-active: #e9e7e4;
+  --track: #f6f5f4;
+  --seg: #e6e0f5;
+  --seg-alt: #dcecfa;
+  --seg-hover: #d6b6f6;
+  --seg-text: #37352f;
+  --marker: #dd5b00;
+  --radius: 10px;
+  --font: "Inter", ui-sans-serif, -apple-system, "Segoe UI", sans-serif;
+}
+
+[data-theme="notion"] .topbar {
+  border-bottom: 1px solid var(--border);
+}
+
+[data-theme="notion"] .panel {
+  border-color: var(--border);
+}
+
+[data-theme="notion"] button {
+  border-radius: 9999px;
+  padding: 6px 16px;
+}
+
+[data-theme="notion"] .link-button,
+[data-theme="notion"] .search-results li button,
+[data-theme="notion"] .segment {
+  border-radius: 0;
+  padding: 0;
+}
+
+[data-theme="notion"] .search-results li button {
+  border-radius: 6px;
+  padding: 8px;
+}
+
+[data-theme="notion"] .segment {
+  padding: 6px 8px;
+}
+
+[data-theme="notion"] h2 {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+[data-theme="notion"] h3 {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* the three summary cards get the pastel tints from the product's database colors */
+[data-theme="notion"] .cards .panel:nth-child(1) {
+  background: #dcecfa;
+  border-color: #c4dcf3;
+}
+
+[data-theme="notion"] .cards .panel:nth-child(2) {
+  background: #d9f3e1;
+  border-color: #bfe6cb;
+}
+
+[data-theme="notion"] .cards .panel:nth-child(3) {
+  background: #ffe8d4;
+  border-color: #f6d2b4;
+}
+
+[data-theme="notion"] .cards .panel :is(button, li button):hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.55);
+}

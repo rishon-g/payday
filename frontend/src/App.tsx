@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type MouseEvent } from "react";
-import { makeApi } from "./api";
+import { makeApi, type Api } from "./api";
 import { getParam, hashFor, readHash, setParams } from "./url";
 import AskHrView from "./views/AskHrView";
 import EmployeesView from "./views/EmployeesView";
@@ -33,21 +33,38 @@ function readTenant(): number {
   return TENANT_IDS.includes(saved) ? saved : 1;
 }
 
+// design themes being tried out, picked with ?theme= in the hash or the picker in dev
+const THEMES = ["default", "linear", "stripe", "ramp", "notion"] as const;
+type Theme = (typeof THEMES)[number];
+
+function readTheme(): Theme {
+  const t = getParam("theme");
+  return THEMES.includes(t as Theme) ? (t as Theme) : "default";
+}
+
 // hash routing means a plain #main link would switch tabs, so move focus by hand
 function skipToMain(e: MouseEvent<HTMLAnchorElement>) {
   e.preventDefault();
   document.getElementById("main-content")?.focus();
 }
 
-export default function App() {
+// mockApi comes from main.tsx in `npm run dev:mock`, so the ui runs without the backend
+export default function App({ mockApi }: { mockApi?: (tenantId: number) => Api }) {
   const [tenantId, setTenantId] = useState(readTenant);
   const [tab, setTab] = useState<Tab>(readTab);
+  const [theme, setTheme] = useState<Theme>(readTheme);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    setParams({ theme: theme === "default" ? null : theme });
+  }, [theme]);
 
   // keep the tab in the url hash so refresh and back button work
   useEffect(() => {
     const onHash = () => {
       setTab(readTab());
       setTenantId(readTenant());
+      setTheme(readTheme());
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
@@ -58,13 +75,17 @@ export default function App() {
     setParams({ tenant: tenantId });
   }, [tenantId]);
 
+  // what every tab link keeps, the theme rides along so switching tabs doesn't lose it
+  const linkParams = (id: number): Record<string, string | number> =>
+    theme === "default" ? { tenant: id } : { tenant: id, theme };
+
   function changeTenant(id: number) {
     // the employee or run in the link belongs to the old tenant, so drop it
-    window.history.replaceState(null, "", hashFor(tab, { tenant: id }));
+    window.history.replaceState(null, "", hashFor(tab, linkParams(id)));
     setTenantId(id);
   }
 
-  const api = useMemo(() => makeApi(tenantId), [tenantId]);
+  const api = useMemo(() => (mockApi ? mockApi(tenantId) : makeApi(tenantId)), [mockApi, tenantId]);
 
   return (
     <div className="app">
@@ -82,7 +103,7 @@ export default function App() {
           {TABS.map((t) => (
             <a
               key={t.id}
-              href={hashFor(t.id, { tenant: tenantId })}
+              href={hashFor(t.id, linkParams(tenantId))}
               className={t.id === tab ? "tab active" : "tab"}
               aria-current={t.id === tab ? "page" : undefined}
             >
@@ -100,6 +121,18 @@ export default function App() {
             ))}
           </select>
         </label>
+        {import.meta.env.DEV && (
+          <label className="tenant-picker">
+            Theme
+            <select name="theme" value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
+              {THEMES.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </header>
 
       {/* key on the tenant so every view starts fresh when it changes */}
