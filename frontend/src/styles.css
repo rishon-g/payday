@@ -27,6 +27,12 @@ body {
   margin: 0;
 }
 
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
 h2 {
   font-size: 16px;
   margin: 0 0 12px;
@@ -61,6 +67,7 @@ h3 {
 }
 
 .brand {
+  margin: 0;
   font-weight: 700;
   font-size: 16px;
   display: flex;
@@ -144,11 +151,56 @@ textarea {
   color: var(--text);
 }
 
+/* text fields show focus on click too, that's where you're typing */
 input:focus,
 select:focus,
 textarea:focus {
-  outline: 2px solid var(--accent-soft);
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
   border-color: var(--accent);
+}
+
+/* buttons and links only show the ring for keyboard focus */
+button:focus-visible,
+a:focus-visible,
+main:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+main:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* the dark top bar needs a lighter ring to be seen */
+.topbar a:focus-visible,
+.topbar select:focus {
+  outline-color: #9ec1ff;
+}
+
+/* stops the 300ms double tap zoom wait on phones */
+button,
+a,
+input,
+select,
+textarea,
+label {
+  touch-action: manipulation;
+}
+
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: -40px;
+  z-index: 10;
+  padding: 6px 12px;
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--accent);
+}
+
+.skip-link:focus {
+  top: 8px;
 }
 
 button {
@@ -158,6 +210,16 @@ button {
   border-radius: var(--radius);
   padding: 6px 14px;
   cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: #2559b8;
+  border-color: #2559b8;
+}
+
+button.secondary:hover:not(:disabled) {
+  background: var(--accent-soft);
+  border-color: var(--accent);
 }
 
 button:disabled {
@@ -307,7 +369,7 @@ tr.selected td {
   flex-direction: column;
 }
 
-.search-results li button:hover {
+.search-results li button:hover:not(:disabled) {
   background: #f1f4f8;
 }
 
@@ -374,6 +436,21 @@ tr.selected td {
 .segment.active {
   background: var(--accent);
   color: #fff;
+}
+
+.segment:hover:not(:disabled) {
+  background: #a9c0e3;
+  border-color: #fff;
+}
+
+.segment.active:hover:not(:disabled) {
+  background: var(--accent);
+}
+
+/* the track clips anything outside it, so draw the ring inside the segment */
+.segment:focus-visible {
+  outline: 2px solid #1c2430;
+  outline-offset: -3px;
 }
 
 .segment small {
@@ -451,6 +528,7 @@ dl.kv dd {
 .big-number {
   font-size: 28px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .link-button {
@@ -459,6 +537,11 @@ dl.kv dd {
   color: var(--accent);
   padding: 0;
   cursor: pointer;
+}
+
+.link-button:hover:not(:disabled) {
+  background: none;
+  text-decoration: underline;
 }
 
 .change-form {
@@ -489,6 +572,7 @@ dl.kv dd {
 .summary-strip span:last-child {
   font-size: 20px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .table-scroll {
@@ -566,4 +650,8 @@ dl.kv dd {
 .examples button {
   font-size: 12px;
   padding: 3px 10px;
+}
+
+.kbd-hint {
+  font-size: 12px;
 }

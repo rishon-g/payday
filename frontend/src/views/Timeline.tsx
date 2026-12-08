@@ -61,13 +61,17 @@ export default function Timeline({ versions, asOf, today, onPick }: Props) {
           const left = pct(from);
           const width = pct(to) - left;
           const isActive = active?.id === v.id;
+          // the tooltip is mouse only, so the same details go in the label for keyboard and screen readers
+          const details = `${v.title}, ${v.department}, ${formatMoney(v.annualSalary)}, ${formatDate(v.validFrom)} to ${formatDate(v.validTo)}`;
           return (
             <button
               key={v.id}
               type="button"
               className={isActive ? "segment active" : "segment"}
               style={{ left: `${left}%`, width: `${width}%` }}
-              title={`${v.title}, ${v.department}, ${formatMoney(v.annualSalary)}\n${v.validFrom} to ${formatDate(v.validTo)}`}
+              title={details}
+              aria-label={details}
+              aria-pressed={isActive}
               onClick={() => onPick(v.validFrom)}
             >
               <span>{v.title}</span>
@@ -76,8 +80,8 @@ export default function Timeline({ versions, asOf, today, onPick }: Props) {
           );
         })}
       </div>
-      <div className="asof-marker" style={{ left: `${pct(toDay(asOf))}%` }} />
-      <div className="timeline-axis">
+      <div className="asof-marker" aria-hidden="true" style={{ left: `${pct(toDay(asOf))}%` }} />
+      <div className="timeline-axis" aria-hidden="true">
         {ticks.map((t) => (
           <span key={t.label} style={{ left: `${t.left}%` }}>
             {t.label}

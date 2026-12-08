@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { makeApi } from "./api";
+import { getParam, hashFor, readHash, setParams } from "./url";
 import AskHrView from "./views/AskHrView";
 import EmployeesView from "./views/EmployeesView";
 import PayrollView from "./views/PayrollView";
@@ -20,13 +21,22 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 function readTab(): Tab {
-  const h = window.location.hash.replace("#", "");
+  const h = readHash().tab;
   return TABS.some((t) => t.id === h) ? (h as Tab) : "timeline";
 }
 
+// a tenant in the link wins, otherwise whatever was picked last time
 function readTenant(): number {
+  const fromUrl = Number(getParam("tenant"));
+  if (TENANT_IDS.includes(fromUrl)) return fromUrl;
   const saved = Number(localStorage.getItem("payday.tenant"));
   return TENANT_IDS.includes(saved) ? saved : 1;
+}
+
+// hash routing means a plain #main link would switch tabs, so move focus by hand
+function skipToMain(e: MouseEvent<HTMLAnchorElement>) {
+  e.preventDefault();
+  document.getElementById("main-content")?.focus();
 }
 
 export default function App() {
@@ -35,34 +45,54 @@ export default function App() {
 
   // keep the tab in the url hash so refresh and back button work
   useEffect(() => {
-    const onHash = () => setTab(readTab());
+    const onHash = () => {
+      setTab(readTab());
+      setTenantId(readTenant());
+    };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
   useEffect(() => {
     localStorage.setItem("payday.tenant", String(tenantId));
+    setParams({ tenant: tenantId });
   }, [tenantId]);
+
+  function changeTenant(id: number) {
+    // the employee or run in the link belongs to the old tenant, so drop it
+    window.history.replaceState(null, "", hashFor(tab, { tenant: id }));
+    setTenantId(id);
+  }
 
   const api = useMemo(() => makeApi(tenantId), [tenantId]);
 
   return (
     <div className="app">
+      <a className="skip-link" href="#main-content" onClick={skipToMain}>
+        Skip to content
+      </a>
       <header className="topbar">
-        <div className="brand">
-          <span className="logo">$</span>
+        <h1 className="brand">
+          <span className="logo" aria-hidden="true">
+            $
+          </span>
           PayDay <span className="muted">admin</span>
-        </div>
-        <nav className="tabs">
+        </h1>
+        <nav className="tabs" aria-label="Sections">
           {TABS.map((t) => (
-            <a key={t.id} href={`#${t.id}`} className={t.id === tab ? "tab active" : "tab"}>
+            <a
+              key={t.id}
+              href={hashFor(t.id, { tenant: tenantId })}
+              className={t.id === tab ? "tab active" : "tab"}
+              aria-current={t.id === tab ? "page" : undefined}
+            >
               {t.label}
             </a>
           ))}
         </nav>
         <label className="tenant-picker">
           Tenant
-          <select value={tenantId} onChange={(e) => setTenantId(Number(e.target.value))}>
+          <select name="tenant" value={tenantId} onChange={(e) => changeTenant(Number(e.target.value))}>
             {TENANT_IDS.map((id) => (
               <option key={id} value={id}>
                 {tenantLabel(id)}
@@ -73,7 +103,7 @@ export default function App() {
       </header>
 
       {/* key on the tenant so every view starts fresh when it changes */}
-      <main className="content" key={tenantId}>
+      <main className="content" id="main-content" tabIndex={-1} key={tenantId}>
         {tab === "timeline" && <EmployeesView api={api} />}
         {tab === "payroll" && <PayrollView api={api} />}
         {tab === "ask" && <AskHrView api={api} />}
